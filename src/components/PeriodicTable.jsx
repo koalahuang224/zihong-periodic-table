@@ -126,6 +126,9 @@ export default function PeriodicTable({
         '--card-radius': `${cardConfig.borderRadius}%`,
         '--card-border-w': `${cardConfig.borderWidth}px`,
         '--card-sat': `${cardConfig.saturation / 100}`,
+        '--main-font-scale': `${(cardConfig.mainFontScale ?? 100) / 100}`,
+        '--sym-font-scale': `${(cardConfig.symbolFontScale ?? 100) / 100}`,
+        '--num-font-scale': `${(cardConfig.numberFontScale ?? 100) / 100}`,
       }}
     >
       {/* Main 18-Column Grid */}

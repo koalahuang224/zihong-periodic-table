@@ -8,6 +8,9 @@ export const DEFAULT_CARD_CONFIG = {
   showSymbol: true,
   showMass: false,
   mainContent: 'zh', // 'zh' | 'symbol'
+  mainFontScale: 100, // %
+  symbolFontScale: 100, // %
+  numberFontScale: 100, // %
   borderRadius: 20,
   borderWidth: 1.8,
   saturation: 110,
@@ -20,14 +23,19 @@ const PRESETS = [
     cfg: { ...DEFAULT_CARD_CONFIG },
   },
   {
+    id: 'whiteboard',
+    label: '電子白板特大',
+    cfg: { ...DEFAULT_CARD_CONFIG, mainFontScale: 125, symbolFontScale: 125, numberFontScale: 115 },
+  },
+  {
     id: 'minimal',
     label: '極簡風格',
-    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: false, showSymbol: false, showMass: false, showShells: false, borderRadius: 26 },
+    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: false, showSymbol: false, showMass: false, showShells: false, borderRadius: 26, mainFontScale: 120 },
   },
   {
     id: 'detailed',
     label: '完整資料',
-    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: true, showShells: true, showSymbol: true, showMass: true, borderRadius: 16 },
+    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: true, showShells: true, showSymbol: true, showMass: true, borderRadius: 16, mainFontScale: 90, symbolFontScale: 90 },
   },
 ];
 
@@ -75,17 +83,30 @@ export default function CardCustomizerModal({ config, onApply, onClose }) {
               '--card-sat': `${draft.saturation / 100}`,
             }}
           >
-            {draft.showNumber && <span className="el-num" style={{ fontSize: 15, top: 10, left: 12 }}>{previewEl.z}</span>}
+            {draft.showNumber && (
+              <span
+                className="el-num"
+                style={{ fontSize: `${Math.round(16 * (draft.numberFontScale / 100))}px`, top: 10, left: 12 }}
+              >
+                {previewEl.z}
+              </span>
+            )}
             {draft.showShells && (
               <span className="el-shells-mini" style={{ fontSize: 11, top: 9, right: 10 }}>
                 {previewEl.shells.map((s, i) => <span key={i}>{s}</span>)}
               </span>
             )}
-            <span className="el-name-zh" style={{ fontSize: 42 }}>
+            <span
+              className="el-name-zh"
+              style={{ fontSize: `${Math.round(48 * (draft.mainFontScale / 100))}px` }}
+            >
               {draft.mainContent === 'symbol' ? previewEl.symbol : previewEl.nameZh}
             </span>
             {draft.showSymbol && (
-              <span className="el-symbol" style={{ fontSize: 17 }}>
+              <span
+                className="el-symbol"
+                style={{ fontSize: `${Math.round(22 * (draft.symbolFontScale / 100))}px` }}
+              >
                 {draft.mainContent === 'symbol' ? previewEl.nameZh : previewEl.symbol}
               </span>
             )}
@@ -201,8 +222,45 @@ export default function CardCustomizerModal({ config, onApply, onClose }) {
               </div>
             </div>
 
-            {/* Sliders */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {/* Font Size Sliders */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
+                文字大小調整（適用電子白板／投影機）
+              </div>
+              <SliderRow
+                label="主要名稱大小"
+                value={draft.mainFontScale}
+                unit="%"
+                min={65}
+                max={145}
+                step={5}
+                onChange={(v) => update('mainFontScale', v)}
+              />
+              <SliderRow
+                label="副標符號大小"
+                value={draft.symbolFontScale}
+                unit="%"
+                min={65}
+                max={145}
+                step={5}
+                onChange={(v) => update('symbolFontScale', v)}
+              />
+              <SliderRow
+                label="原子序大小"
+                value={draft.numberFontScale}
+                unit="%"
+                min={65}
+                max={145}
+                step={5}
+                onChange={(v) => update('numberFontScale', v)}
+              />
+            </div>
+
+            {/* Exterior Sliders */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
+                卡片外觀
+              </div>
               <SliderRow
                 label="卡片圓角"
                 value={draft.borderRadius}

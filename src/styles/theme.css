@@ -438,7 +438,7 @@ textarea {
   position: absolute;
   top: 4px;
   left: 6px;
-  font-size: clamp(9.5px, 16cqi, 15px);
+  font-size: calc(clamp(9.5px, 16cqi, 15px) * var(--num-font-scale, 1));
   font-weight: 800;
   opacity: 0.82;
   line-height: 1;
@@ -458,14 +458,14 @@ textarea {
 }
 
 .el-name-zh {
-  font-size: clamp(20px, 46cqi, 42px);
+  font-size: calc(clamp(20px, 46cqi, 42px) * var(--main-font-scale, 1));
   font-weight: 900;
   line-height: 1.02;
   margin-top: 2px;
 }
 
 .el-symbol {
-  font-size: clamp(13px, 26cqi, 22px);
+  font-size: calc(clamp(13px, 26cqi, 22px) * var(--sym-font-scale, 1));
   font-weight: 800;
   opacity: 0.92;
   margin-top: 2px;
