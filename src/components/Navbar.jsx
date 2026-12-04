@@ -69,25 +69,29 @@ export default function Navbar({
     <header className="zp-navbar">
       {/* Left: Brand Logo */}
       <div className="zp-brand" onClick={() => setActiveTab('table')}>
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
           <defs>
-            <linearGradient id="zpGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <linearGradient id="zhGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#3B82F6" />
               <stop offset="50%" stopColor="#6366F1" />
               <stop offset="100%" stopColor="#10B981" />
             </linearGradient>
           </defs>
-          <rect width="32" height="32" rx="9" fill="url(#zpGrad)" />
-          <path
-            d="M9.5 10.5H22.5L10.5 21.5H22.5"
-            stroke="white"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <rect width="32" height="32" rx="9" fill="url(#zhGrad)" />
+          <text
+            x="16"
+            y="22"
+            textAnchor="middle"
+            fill="white"
+            fontSize="16"
+            fontWeight="800"
+            fontFamily="Noto Sans TC, Microsoft JhengHei, sans-serif"
+          >
+            子
+          </text>
         </svg>
-        <span className="zp-brand-text">
-          Zperiod<span className="zp-brand-tm">TM</span>
+        <span className="zp-brand-text" style={{ letterSpacing: '0.02em' }}>
+          子閎小教室
         </span>
       </div>
 

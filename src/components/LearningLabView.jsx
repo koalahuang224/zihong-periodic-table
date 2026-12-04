@@ -591,7 +591,7 @@ function WorksheetStudio() {
           </div>
 
           <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-muted)', marginTop: 18 }}>
-            由 Zperiod 工作紙工作室生成
+            由 子閎小教室 工作紙工作室生成
           </div>
         </div>
       </section>
