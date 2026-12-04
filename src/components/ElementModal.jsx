@@ -120,7 +120,7 @@ export default function ElementModal({
             overflow: 'hidden',
           }}
         >
-          {/* Element Header */}
+          {/* Element Header — Large Whiteboard Typography */}
           <div
             style={{
               padding: '20px 22px 16px',
@@ -137,21 +137,21 @@ export default function ElementModal({
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-end',
-                  fontSize: 16,
+                  fontSize: 20,
                   fontWeight: 800,
-                  lineHeight: 1.12,
+                  lineHeight: 1.1,
                 }}
               >
                 <span>{element.massNumber}</span>
-                <span style={{ opacity: 0.72 }}>{element.z}</span>
+                <span style={{ opacity: 0.75 }}>{element.z}</span>
               </div>
-              <span style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
+              <span style={{ fontSize: 58, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 0.95 }}>
                 {element.symbol}
               </span>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{element.nameZh}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+              <div style={{ fontSize: 44, fontWeight: 900, lineHeight: 1.02 }}>{element.nameZh}</div>
+              <div style={{ fontSize: 13.5, color: 'var(--text-muted)', fontWeight: 700, marginTop: 2 }}>
                 {element.nameEn}
               </div>
             </div>
@@ -1154,8 +1154,8 @@ export default function ElementModal({
 function InfoRow({ label, value }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-      <span style={{ fontSize: 12.5, opacity: 0.72, fontWeight: 600 }}>{label}</span>
-      <span style={{ fontSize: 15, fontWeight: 800, textAlign: 'right' }}>{value}</span>
+      <span style={{ fontSize: 14, opacity: 0.76, fontWeight: 700 }}>{label}</span>
+      <span style={{ fontSize: 18, fontWeight: 800, textAlign: 'right' }}>{value}</span>
     </div>
   );
 }
@@ -1166,11 +1166,11 @@ function PropTile({ label, val, dark }) {
       style={{
         background: dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.62)',
         borderRadius: 12,
-        padding: '8px 10px',
+        padding: '9px 11px',
       }}
     >
-      <div style={{ fontSize: 10.5, opacity: 0.72, fontWeight: 600 }}>{label}</div>
-      <div style={{ fontSize: 13, fontWeight: 800, marginTop: 2 }}>{val}</div>
+      <div style={{ fontSize: 11.5, opacity: 0.75, fontWeight: 700 }}>{label}</div>
+      <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>{val}</div>
     </div>
   );
 }

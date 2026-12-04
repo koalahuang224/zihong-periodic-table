@@ -355,26 +355,26 @@ textarea {
   background: var(--bg-surface-subtle);
 }
 
-/* Periodic Table Grid */
+/* Periodic Table Grid — Maximized for Classroom Whiteboard Readability */
 .pt-wrapper {
   position: relative;
   width: 100%;
-  max-width: 1680px;
+  max-width: 1920px;
   margin: 0 auto;
-  padding: 14px 20px 28px;
+  padding: 10px 14px 22px;
 }
 
 .pt-grid {
   display: grid;
-  grid-template-columns: 20px repeat(18, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: 22px repeat(18, minmax(0, 1fr));
+  gap: 4px;
   align-items: stretch;
 }
 
 .pt-group-label {
   text-align: center;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-muted);
   padding-bottom: 2px;
   user-select: none;
@@ -384,15 +384,16 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-muted);
   user-select: none;
 }
 
 .el-tile {
   position: relative;
-  aspect-ratio: 1 / 1.06;
+  container-type: inline-size;
+  aspect-ratio: 1 / 1.08;
   border-radius: var(--card-radius, 20%);
   border: var(--card-border-w, 1.8px) solid var(--tile-border);
   background: var(--tile-bg);
@@ -403,7 +404,7 @@ textarea {
   justify-content: center;
   cursor: pointer;
   user-select: none;
-  padding: 4px 2px;
+  padding: 10px 2px 3px;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.2s ease, filter 0.2s ease;
   overflow: hidden;
   filter: saturate(var(--card-sat, 1.1));
@@ -437,9 +438,9 @@ textarea {
   position: absolute;
   top: 4px;
   left: 6px;
-  font-size: clamp(8.5px, 0.72vw, 11.5px);
-  font-weight: 700;
-  opacity: 0.78;
+  font-size: clamp(9.5px, 16cqi, 15px);
+  font-weight: 800;
+  opacity: 0.82;
   line-height: 1;
 }
 
@@ -450,31 +451,33 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: clamp(6px, 0.48vw, 8px);
+  font-size: clamp(6.5px, 11cqi, 9.5px);
   line-height: 1.05;
-  font-weight: 600;
-  opacity: 0.68;
+  font-weight: 700;
+  opacity: 0.72;
 }
 
 .el-name-zh {
-  font-size: clamp(14px, 1.55vw, 24px);
-  font-weight: 800;
-  line-height: 1.1;
-  margin-top: 4px;
+  font-size: clamp(20px, 46cqi, 42px);
+  font-weight: 900;
+  line-height: 1.02;
+  margin-top: 2px;
 }
 
 .el-symbol {
-  font-size: clamp(9.5px, 0.8vw, 12.5px);
-  font-weight: 700;
-  opacity: 0.85;
-  margin-top: 1px;
+  font-size: clamp(13px, 26cqi, 22px);
+  font-weight: 800;
+  opacity: 0.92;
+  margin-top: 2px;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .el-extra {
-  font-size: clamp(7.5px, 0.6vw, 9.5px);
-  font-weight: 600;
-  opacity: 0.72;
-  margin-top: 1px;
+  font-size: clamp(8px, 13cqi, 11px);
+  font-weight: 700;
+  opacity: 0.78;
+  margin-top: 2px;
 }
 
 /* Legend Card in upper empty space */
