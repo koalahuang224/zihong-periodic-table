@@ -11,6 +11,7 @@ import {
   XCircle,
   Flame,
   FastForward,
+  Lock,
 } from 'lucide-react';
 import ChemFormula from './ChemFormula';
 import { COMMON_FORMULAS } from '../data/compounds';
@@ -718,72 +719,97 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
                 </div>
               </div>
 
-              {/* 4 Answer Buttons per Player (Independently shuffled board + anti-peek lock) */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
-                {(q.playerOptions?.[pIdx] || q.options).map((opt, optIdx) => {
-                  const isPicked = ans?.optIdx === optIdx;
-                  let bg = 'var(--bg-surface-subtle)';
-                  let border = 'var(--border-subtle)';
-                  let textCol = 'var(--text-primary)';
+              {/* 4 Answer Buttons per Player (Independently shuffled board + frosted anti-peek lock curtain) */}
+              <div style={{ position: 'relative' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
+                  {(q.playerOptions?.[pIdx] || q.options).map((opt, optIdx) => {
+                    const isPicked = ans?.optIdx === optIdx;
+                    let bg = 'var(--bg-surface-subtle)';
+                    let border = 'var(--border-subtle)';
+                    let textCol = 'var(--text-primary)';
 
-                  // Before round reveal, hide which exact button was clicked so opponents can't peek!
-                  if (!roundRevealed && ans) {
-                    bg = 'var(--bg-surface-subtle)';
-                    border = 'var(--border-subtle)';
-                    textCol = 'var(--text-muted)';
-                  } else if (roundRevealed) {
-                    if (opt.isCorrect) {
-                      bg = '#dcfce7';
-                      border = '#22c55e';
-                      textCol = '#14532d';
-                    } else if (isPicked) {
-                      bg = '#fee2e2';
-                      border = '#ef4444';
-                      textCol = '#7f1d1d';
+                    if (roundRevealed) {
+                      if (opt.isCorrect) {
+                        bg = '#dcfce7';
+                        border = '#22c55e';
+                        textCol = '#14532d';
+                      } else if (isPicked) {
+                        bg = '#fee2e2';
+                        border = '#ef4444';
+                        textCol = '#7f1d1d';
+                      }
                     }
-                  }
 
-                  return (
-                    <button
-                      key={opt.id}
-                      disabled={locked}
-                      onClick={() => submitAnswer(pIdx, optIdx)}
-                      style={{
-                        position: 'relative',
-                        padding: '15px 10px',
-                        borderRadius: 13,
-                        border: `2px solid ${border}`,
-                        background: bg,
-                        color: textCol,
-                        fontSize: playerCount === 3 ? 17 : 20,
-                        fontWeight: 800,
-                        cursor: locked ? 'default' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        minHeight: 62,
-                        transition: 'all 0.12s ease',
-                      }}
-                    >
-                      <span
+                    return (
+                      <button
+                        key={opt.id}
+                        disabled={locked}
+                        onClick={() => submitAnswer(pIdx, optIdx)}
                         style={{
-                          position: 'absolute',
-                          top: 4,
-                          left: 7,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          opacity: 0.45,
+                          position: 'relative',
+                          padding: '15px 10px',
+                          borderRadius: 13,
+                          border: `2px solid ${border}`,
+                          background: bg,
+                          color: textCol,
+                          fontSize: playerCount === 3 ? 17 : 20,
+                          fontWeight: 800,
+                          cursor: locked ? 'default' : 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          minHeight: 62,
+                          transition: 'all 0.12s ease',
                         }}
                       >
-                        {p.theme.keys[optIdx]}
-                      </span>
-                      <span>{opt.isFormula ? <ChemFormula text={opt.label} /> : opt.label}</span>
-                      {roundRevealed && opt.isCorrect && <CheckCircle2 size={16} color="#16a34a" />}
-                      {roundRevealed && isPicked && !opt.isCorrect && <XCircle size={16} color="#dc2626" />}
-                    </button>
-                  );
-                })}
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: 4,
+                            left: 7,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            opacity: 0.45,
+                          }}
+                        >
+                          {p.theme.keys[optIdx]}
+                        </span>
+                        <span>{opt.isFormula ? <ChemFormula text={opt.label} /> : opt.label}</span>
+                        {roundRevealed && opt.isCorrect && <CheckCircle2 size={16} color="#16a34a" />}
+                        {roundRevealed && isPicked && !opt.isCorrect && <XCircle size={16} color="#dc2626" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Frosted Privacy Lock Overlay until all players finish */}
+                {!roundRevealed && ans && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 14,
+                      background: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)',
+                      backdropFilter: 'blur(8px)',
+                      border: `2px dashed ${p.theme.border}`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      zIndex: 5,
+                    }}
+                  >
+                    <Lock size={22} color={p.theme.accent} />
+                    <div style={{ fontSize: 15, fontWeight: 900, color: p.theme.accent }}>
+                      已鎖定作答（{ans.elapsed.toFixed(1)}s）
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                      等待其他隊伍作答後同步揭曉...
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           );
