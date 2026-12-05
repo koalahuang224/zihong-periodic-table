@@ -64,6 +64,24 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
 
   const buildQuestions = useCallback(
     (selectedTopic, count) => {
+      const makePerPlayerBoards = (baseOpts) => {
+        // Independently shuffle each player's 4 options so no two players share identical button positions
+        const boards = [];
+        const usedCorrectPos = [];
+        for (let p = 0; p < 3; p++) {
+          let candidate = shuffleArray(baseOpts);
+          for (let tries = 0; tries < 10; tries++) {
+            const cIdx = candidate.findIndex((o) => o.isCorrect);
+            const sameOrder = boards.some((b) => b.every((o, i) => o.id === candidate[i].id));
+            if (!sameOrder && !usedCorrectPos.includes(cIdx)) break;
+            candidate = shuffleArray(baseOpts);
+          }
+          usedCorrectPos.push(candidate.findIndex((o) => o.isCorrect));
+          boards.push(candidate);
+        }
+        return boards;
+      };
+
       const makeElemQ = (el, isN2S) => {
         const distractors = shuffleArray(curriculumElements.filter((e) => e.z !== el.z)).slice(0, 3);
         const opts = shuffleArray([el, ...distractors]).map((o) => ({
@@ -78,6 +96,7 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
           promptIsFormula: false,
           correctText: isN2S ? el.symbol : el.nameZh,
           options: opts,
+          playerOptions: makePerPlayerBoards(opts),
         };
       };
 
@@ -95,6 +114,7 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
           promptIsFormula: !isN2F,
           correctText: isN2F ? item.formula : item.nameZh,
           options: opts,
+          playerOptions: makePerPlayerBoards(opts),
         };
       };
 
@@ -203,7 +223,8 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
       if (currentAnswers[pIdx] !== undefined) return;
 
       const q = questions[qIndex];
-      const opt = q?.options[optIdx];
+      const pOpts = q?.playerOptions?.[pIdx] || q?.options;
+      const opt = pOpts?.[optIdx];
       if (!opt) return;
 
       const elapsed = Math.min(QUESTION_TIME_LIMIT, Math.max(0.1, (performance.now() - qStartRef.current) / 1000));
@@ -697,18 +718,19 @@ export default function PkBattleQuiz({ curriculumElements, onBack }) {
                 </div>
               </div>
 
-              {/* 4 Answer Buttons per Player */}
+              {/* 4 Answer Buttons per Player (Independently shuffled board + anti-peek lock) */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
-                {q.options.map((opt, optIdx) => {
+                {(q.playerOptions?.[pIdx] || q.options).map((opt, optIdx) => {
                   const isPicked = ans?.optIdx === optIdx;
                   let bg = 'var(--bg-surface-subtle)';
                   let border = 'var(--border-subtle)';
                   let textCol = 'var(--text-primary)';
 
-                  if (!roundRevealed && isPicked) {
-                    bg = p.theme.soft;
-                    border = p.theme.accent;
-                    textCol = p.theme.accent;
+                  // Before round reveal, hide which exact button was clicked so opponents can't peek!
+                  if (!roundRevealed && ans) {
+                    bg = 'var(--bg-surface-subtle)';
+                    border = 'var(--border-subtle)';
+                    textCol = 'var(--text-muted)';
                   } else if (roundRevealed) {
                     if (opt.isCorrect) {
                       bg = '#dcfce7';
