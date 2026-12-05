@@ -123,6 +123,7 @@ export default function PeriodicTable({
     <div
       className="pt-wrapper"
       style={{
+        '--table-scale': `${(cardConfig.tableScale ?? 92) / 100}`,
         '--card-radius': `${cardConfig.borderRadius}%`,
         '--card-border-w': `${cardConfig.borderWidth}px`,
         '--card-sat': `${cardConfig.saturation / 100}`,
@@ -365,7 +366,7 @@ export default function PeriodicTable({
           onMouseLeave={() => setActiveCategory(null)}
         >
           <span className="el-num">57-71</span>
-          <span className="el-name-zh" style={{ fontSize: 'clamp(11px, 1.05vw, 15px)' }}>鑭系</span>
+          <span className="el-name-zh el-name-placeholder">鑭系</span>
           <span className="el-symbol">La-Lu</span>
         </div>
 
@@ -382,7 +383,7 @@ export default function PeriodicTable({
           onMouseLeave={() => setActiveCategory(null)}
         >
           <span className="el-num">89-103</span>
-          <span className="el-name-zh" style={{ fontSize: 'clamp(11px, 1.05vw, 15px)' }}>錒系</span>
+          <span className="el-name-zh el-name-placeholder">錒系</span>
           <span className="el-symbol">Ac-Lr</span>
         </div>
 
@@ -457,14 +458,7 @@ export default function PeriodicTable({
                   ))}
                 </span>
               )}
-              <span
-                className="el-name-zh"
-                style={{
-                  fontSize: currentNumericProp
-                    ? 'clamp(10px, 1.0vw, 15px)'
-                    : undefined,
-                }}
-              >
+              <span className={`el-name-zh ${currentNumericProp ? 'el-name-numeric' : ''}`}>
                 {cardConfig.mainContent === 'symbol' ? el.symbol : mainDisplay}
               </span>
               {cardConfig.showSymbol && (

@@ -15,9 +15,13 @@ import {
   EyeOff,
   Trophy,
   RotateCcw,
+  FlaskConical,
+  Swords,
 } from 'lucide-react';
 import { ELEMENTS } from '../data/elements';
+import { COMMON_FORMULAS } from '../data/compounds';
 import ChemFormula from './ChemFormula';
+import PkBattleQuiz from './PkBattleQuiz';
 
 const REACTION_BANK = [
   { type: 'synthesis', typeZh: '化合反應', diff: 'easy', parts: ['H2', 'O2'], prod: ['H2O'], coefs: [2, 1, 2] },
@@ -667,14 +671,16 @@ const CUSTOM_RANGES = [
 const CURRICULUM_ELEMENTS = ELEMENTS.filter((e) => CUSTOM_RANGES.some((r) => r.match(e)));
 
 function ElementQuiz() {
-  // screen: 'lobby' | 'custom-setup' | 'playing' | 'result' | 'mini-quiz'
+  // screen: 'lobby' | 'custom-setup' | 'formula-setup' | 'pk' | 'playing' | 'result' | 'mini-quiz'
   const [screen, setScreen] = useState('lobby');
-  const [modeType, setModeType] = useState('S2N'); // 'S2N' | 'N2S' | 'CUSTOM_N2S' | 'CUSTOM_S2N' | 'CUSTOM_RANDOM'
+  const [modeType, setModeType] = useState('S2N'); // 'S2N' | 'N2S' | 'CUSTOM_N2S' | 'CUSTOM_S2N' | 'CUSTOM_RANDOM' | 'FORMULA_F2N' | 'FORMULA_N2F' | 'FORMULA_MIX'
   const [customRanges, setCustomRanges] = useState(['1A', '2A', '7A', '8A']);
   const [customMode, setCustomMode] = useState('CUSTOM_RANDOM');
+  const [formulaDir, setFormulaDir] = useState('FORMULA_F2N');
   const [customError, setCustomError] = useState('');
 
   // Playing state (pseudo-random pre-shuffled non-repeating round)
+  // Unified question schema: { id, badge, prompt, promptIsFormula, categoryColor?, subLabel?, options: [{ id, label, isFormula, isCorrect }], correctLabel, correctIsFormula, titleText }
   const [roundQuestions, setRoundQuestions] = useState([]);
   const [qIndex, setQIndex] = useState(0);
   const [picked, setPicked] = useState(null);
@@ -691,28 +697,72 @@ function ElementQuiz() {
     return ELEMENTS.filter((e) => activeRules.some((r) => r.match(e)));
   };
 
-  const buildRound = (pool, activeMode) => {
+  const buildElementRound = (pool, activeMode) => {
     const shuffled = shuffleArray(pool);
     const maxQ = Math.min(20, shuffled.length);
     const selected = shuffled.slice(0, maxQ);
-
-    // Distractor pool: prefer curriculum elements (at least 4 distinct elements)
     const distractorSource = pool.length >= 4 ? pool : CURRICULUM_ELEMENTS;
 
     return selected.map((target) => {
-      let askType = 'askZh'; // S2N: show symbol, pick Chinese
-      if (activeMode === 'N2S' || activeMode === 'CUSTOM_N2S') askType = 'askSym';
-      else if (activeMode === 'CUSTOM_RANDOM') askType = Math.random() < 0.5 ? 'askZh' : 'askSym';
+      let askSym = false;
+      if (activeMode === 'N2S' || activeMode === 'CUSTOM_N2S') askSym = true;
+      else if (activeMode === 'CUSTOM_RANDOM') askSym = Math.random() < 0.5;
 
       const distractors = shuffleArray(distractorSource.filter((e) => e.z !== target.z)).slice(0, 3);
-      const options = shuffleArray([target, ...distractors]);
-      return { target, options, askType };
+      const options = shuffleArray([target, ...distractors]).map((o) => ({
+        id: `el-${o.z}`,
+        label: askSym ? o.symbol : o.nameZh,
+        isFormula: false,
+        isCorrect: o.z === target.z,
+      }));
+      return {
+        id: `el-${target.z}`,
+        subLabel: `原子序 ${target.z}`,
+        categoryColor: target.category,
+        prompt: askSym ? target.nameZh : target.symbol,
+        promptIsFormula: false,
+        questionTitle: askSym ? '請選出對應的英文元素符號' : '請選出對應的中文元素名稱',
+        correctLabel: askSym ? target.symbol : target.nameZh,
+        correctIsFormula: false,
+        reviewLeft: `${target.z}. ${target.nameZh} (${target.symbol})`,
+        options,
+      };
     });
   };
 
-  const startStandardQuiz = (mode) => {
+  const buildFormulaRound = (dir) => {
+    const shuffled = shuffleArray(COMMON_FORMULAS);
+    const selected = shuffled.slice(0, Math.min(20, shuffled.length));
+
+    return selected.map((target) => {
+      let askFormula = false;
+      if (dir === 'FORMULA_N2F') askFormula = true;
+      else if (dir === 'FORMULA_MIX') askFormula = Math.random() < 0.5;
+
+      const distractors = shuffleArray(COMMON_FORMULAS.filter((f) => f.formula !== target.formula)).slice(0, 3);
+      const options = shuffleArray([target, ...distractors]).map((o) => ({
+        id: `fm-${o.formula}`,
+        label: askFormula ? o.formula : o.nameZh,
+        isFormula: askFormula,
+        isCorrect: o.formula === target.formula,
+      }));
+      return {
+        id: `fm-${target.formula}`,
+        subLabel: target.category,
+        categoryColor: null,
+        prompt: askFormula ? target.nameZh : target.formula,
+        promptIsFormula: !askFormula,
+        questionTitle: askFormula ? '請選出對應的化學式' : '請選出此化學式的中文名稱',
+        correctLabel: askFormula ? target.formula : target.nameZh,
+        correctIsFormula: askFormula,
+        reviewLeft: `${target.nameZh} (${target.formula})`,
+        options,
+      };
+    });
+  };
+
+  const launchRound = (qs, mode) => {
     setModeType(mode);
-    const qs = buildRound(CURRICULUM_ELEMENTS, mode);
     setRoundQuestions(qs);
     setQIndex(0);
     setPicked(null);
@@ -721,6 +771,8 @@ function ElementQuiz() {
     setMistakes([]);
     setScreen('playing');
   };
+
+  const startStandardQuiz = (mode) => launchRound(buildElementRound(CURRICULUM_ELEMENTS, mode), mode);
 
   const startCustomQuiz = () => {
     if (customRanges.length === 0) {
@@ -728,16 +780,12 @@ function ElementQuiz() {
       return;
     }
     setCustomError('');
-    setModeType(customMode);
-    const pool = getCustomPool(customRanges);
-    const qs = buildRound(pool, customMode);
-    setRoundQuestions(qs);
-    setQIndex(0);
-    setPicked(null);
-    setCorrectCount(0);
-    setWrongCount(0);
-    setMistakes([]);
-    setScreen('playing');
+    launchRound(buildElementRound(getCustomPool(customRanges), customMode), customMode);
+  };
+
+  const startFormulaQuiz = (dir = formulaDir) => {
+    setFormulaDir(dir);
+    launchRound(buildFormulaRound(dir), dir);
   };
 
   const startMiniQuiz = () => {
@@ -771,12 +819,19 @@ function ElementQuiz() {
   const handleChoose = (opt) => {
     if (picked !== null) return;
     const current = roundQuestions[qIndex];
-    setPicked(opt.z);
-    if (opt.z === current.target.z) {
+    setPicked(opt.id);
+    if (opt.isCorrect) {
       setCorrectCount((c) => c + 1);
     } else {
       setWrongCount((w) => w + 1);
-      setMistakes((m) => [...m, { target: current.target, picked: opt, askType: current.askType }]);
+      setMistakes((m) => [
+        ...m,
+        {
+          reviewLeft: current.reviewLeft,
+          pickedLabel: opt.label,
+          pickedIsFormula: opt.isFormula,
+        },
+      ]);
     }
   };
 
@@ -789,50 +844,40 @@ function ElementQuiz() {
     }
   };
 
-  /* --- 1. LOBBY SCREEN (3 Core Modes) --- */
+  /* --- 0. PK BATTLE MODE (2P / 3P Knowledge-King Style) --- */
+  if (screen === 'pk') {
+    return (
+      <PkBattleQuiz
+        curriculumElements={CURRICULUM_ELEMENTS}
+        onBack={() => setScreen('lobby')}
+      />
+    );
+  }
+
+  /* --- 1. LOBBY SCREEN (5 Modes: H→氫, 氫→H, 自訂模式, 化學式測驗, 知識王 PK 模式) --- */
   if (screen === 'lobby') {
     return (
-      <div style={{ maxWidth: 960, margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h2 style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em' }}>元素複習測驗</h2>
+      <div style={{ maxWidth: 1080, margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: 26 }}>
+          <h2 style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em' }}>元素與化學式複習測驗</h2>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 6 }}>
-            無計時壓力 · 固定四個選項 · 偽隨機不重複出題（涵蓋課綱核心 57 元素與自訂範圍）
+            單人練習無計時 · 固定四個選項 · 偽隨機不重複出題 · 支援 2 人／3 人知識王 PK 競賽
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 18 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 18 }}>
           {/* Mode 1: H -> 氫 */}
           <button
             type="button"
             className="zp-card zp-card-hover"
             onClick={() => startStandardQuiz('S2N')}
-            style={{
-              textAlign: 'left',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-              padding: 26,
-            }}
+            style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 14, padding: 24 }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px 16px',
-                borderRadius: 14,
-                background: '#e8f5e9',
-                color: '#2e7d32',
-                fontWeight: 900,
-                fontSize: 22,
-                width: 'fit-content',
-              }}
-            >
+            <div style={{ display: 'inline-flex', padding: '9px 15px', borderRadius: 14, background: '#e8f5e9', color: '#2e7d32', fontWeight: 900, fontSize: 21, width: 'fit-content' }}>
               H → 氫
             </div>
             <div>
-              <h3 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>看符號尋找中文</h3>
+              <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 5 }}>看符號尋找中文</h3>
               <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 題目顯示英文元素符號，從 4 個中文名稱中選出正確答案（每輪 20 題不重複）。
               </p>
@@ -844,33 +889,13 @@ function ElementQuiz() {
             type="button"
             className="zp-card zp-card-hover"
             onClick={() => startStandardQuiz('N2S')}
-            style={{
-              textAlign: 'left',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-              padding: 26,
-            }}
+            style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 14, padding: 24 }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px 16px',
-                borderRadius: 14,
-                background: '#e0e7ff',
-                color: '#4338ca',
-                fontWeight: 900,
-                fontSize: 22,
-                width: 'fit-content',
-              }}
-            >
+            <div style={{ display: 'inline-flex', padding: '9px 15px', borderRadius: 14, background: '#e0e7ff', color: '#4338ca', fontWeight: 900, fontSize: 21, width: 'fit-content' }}>
               氫 → H
             </div>
             <div>
-              <h3 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>看中文尋找符號</h3>
+              <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 5 }}>看中文尋找符號</h3>
               <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 題目顯示中文元素名稱，從 4 個英文元素符號中選出正確答案（每輪 20 題不重複）。
               </p>
@@ -885,39 +910,114 @@ function ElementQuiz() {
               setCustomError('');
               setScreen('custom-setup');
             }}
+            style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 14, padding: 24 }}
+          >
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 14, background: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 18, width: 'fit-content' }}>
+              <SlidersHorizontal size={19} /> 自訂模式
+            </div>
+            <div>
+              <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 5 }}>自選範圍與題型</h3>
+              <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                自由複選 1A–8A、B族第一週期、汞銀鉑金鎢與出題方向，支援互動測驗與「小考測驗 (10題)」。
+              </p>
+            </div>
+          </button>
+
+          {/* Mode 4: 化學式測驗 */}
+          <button
+            type="button"
+            className="zp-card zp-card-hover"
+            onClick={() => setScreen('formula-setup')}
+            style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 14, padding: 24 }}
+          >
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 14, background: '#e0f2fe', color: '#0369a1', fontWeight: 800, fontSize: 18, width: 'fit-content' }}>
+              <FlaskConical size={19} /> 化學式測驗
+            </div>
+            <div>
+              <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 5 }}>常見元素／化合物 ↔ 中文</h3>
+              <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                精選 64 種國中高中必考化學式（<ChemFormula text="H2SO4" />、<ChemFormula text="CaCO3" />、<ChemFormula text="C6H12O6" /> 等），可選「化學式→中文」或「中文→化學式」。
+              </p>
+            </div>
+          </button>
+
+          {/* Mode 5: 知識王 PK 模式 */}
+          <button
+            type="button"
+            className="zp-card zp-card-hover"
+            onClick={() => setScreen('pk')}
             style={{
               textAlign: 'left',
               cursor: 'pointer',
               display: 'flex',
               flexDirection: 'column',
               gap: 14,
-              padding: 26,
+              padding: 24,
+              border: '1.5px solid #fdba74',
             }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '10px 16px',
-                borderRadius: 14,
-                background: '#fef3c7',
-                color: '#b45309',
-                fontWeight: 800,
-                fontSize: 18,
-                width: 'fit-content',
-              }}
-            >
-              <SlidersHorizontal size={20} /> 自訂模式
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 14, background: '#ffedd5', color: '#c2410c', fontWeight: 900, fontSize: 18, width: 'fit-content' }}>
+              <Swords size={19} /> 知識王 PK 模式
             </div>
             <div>
-              <h3 style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>自選範圍與題型</h3>
+              <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 5 }}>2 人 / 3 人同場極速競賽</h3>
               <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                自由複選 1A–8A、B族第一週期、汞銀鉑金鎢與出題方向，支援互動測驗與「小考測驗 (10題)」。
+                參考知識王計分規則：答對＋速度加成（越快分數越高）＋連擊獎勵＋最後一題雙倍分數逆轉！
               </p>
             </div>
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* --- 1.5. FORMULA QUIZ SETUP SCREEN --- */
+  if (screen === 'formula-setup') {
+    return (
+      <div className="zp-card" style={{ maxWidth: 680, margin: '0 auto', padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h2 style={{ fontSize: 22, fontWeight: 800 }}>化學式測驗設定</h2>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
+              涵蓋 {COMMON_FORMULAS.length} 種常見單質、氧化物、酸、鹼、鹽與有機化合物（每輪 20 題不重複）
+            </p>
+          </div>
+          <button className="zp-pill-btn" onClick={() => setScreen('lobby')}>
+            <ArrowLeft size={14} /> 返回大廳
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
+          {[
+            { id: 'FORMULA_F2N', title: '化學式 → 中文名稱', example: '例如：看 CaCO3 選出「碳酸鈣（大理石）」' },
+            { id: 'FORMULA_N2F', title: '中文名稱 → 化學式', example: '例如：看「硫酸」選出 H2SO4' },
+            { id: 'FORMULA_MIX', title: '雙向隨機混合', example: '兩種方向隨機交替出題，強化記憶！' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => startFormulaQuiz(opt.id)}
+              className="zp-card zp-card-hover"
+              style={{
+                padding: '16px 20px',
+                textAlign: 'left',
+                cursor: 'pointer',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 16.5, fontWeight: 800 }}>{opt.title}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
+                  <ChemFormula text={opt.example} />
+                </div>
+              </div>
+              <span style={{ padding: '7px 14px', borderRadius: 10, background: '#4a8b4c', color: '#fff', fontWeight: 700, fontSize: 13 }}>
+                開始測驗
+              </span>
+            </button>
+          ))}
         </div>
       </div>
     );
@@ -1192,10 +1292,10 @@ function ElementQuiz() {
                   }}
                 >
                   <span>
-                    {m.target.z}. {m.target.nameZh} ({m.target.symbol})
+                    <ChemFormula text={m.reviewLeft} />
                   </span>
                   <span style={{ color: '#dc2626', fontSize: 13 }}>
-                    你選了：{m.askType === 'askZh' ? m.picked.nameZh : m.picked.symbol}
+                    你選了：{m.pickedIsFormula ? <ChemFormula text={m.pickedLabel} /> : m.pickedLabel}
                   </span>
                 </div>
               ))}
@@ -1205,7 +1305,11 @@ function ElementQuiz() {
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
           <button
-            onClick={() => (modeType.startsWith('CUSTOM') ? startCustomQuiz() : startStandardQuiz(modeType))}
+            onClick={() => {
+              if (modeType.startsWith('CUSTOM')) startCustomQuiz();
+              else if (modeType.startsWith('FORMULA')) startFormulaQuiz(modeType);
+              else startStandardQuiz(modeType);
+            }}
             style={{
               padding: '10px 22px',
               borderRadius: 12,
@@ -1267,13 +1371,15 @@ function ElementQuiz() {
         {/* Prompt Tile */}
         <div
           style={{
-            width: 142,
-            height: 148,
+            minWidth: q.categoryColor ? 142 : 240,
+            padding: q.categoryColor ? '14px 18px' : '20px 28px',
+            minHeight: 142,
+            width: 'fit-content',
             margin: '0 auto 22px',
             borderRadius: 26,
-            background: `var(--cat-${q.target.category}-bg)`,
-            border: `2px solid var(--cat-${q.target.category}-border)`,
-            color: `var(--cat-${q.target.category}-text)`,
+            background: q.categoryColor ? `var(--cat-${q.categoryColor}-bg)` : '#e0f2fe',
+            border: `2px solid ${q.categoryColor ? `var(--cat-${q.categoryColor}-border)` : '#7dd3fc'}`,
+            color: q.categoryColor ? `var(--cat-${q.categoryColor}-text)` : '#0c4a6e',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -1281,21 +1387,19 @@ function ElementQuiz() {
             boxShadow: 'var(--shadow-md)',
           }}
         >
-          <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.72 }}>原子序 {q.target.z}</span>
-          <span style={{ fontSize: 52, fontWeight: 900, lineHeight: 1.12, marginTop: 2 }}>
-            {q.askType === 'askZh' ? q.target.symbol : q.target.nameZh}
+          <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.75 }}>{q.subLabel}</span>
+          <span style={{ fontSize: q.categoryColor ? 52 : 38, fontWeight: 900, lineHeight: 1.15, marginTop: 4 }}>
+            {q.promptIsFormula ? <ChemFormula text={q.prompt} /> : q.prompt}
           </span>
         </div>
 
-        <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 22 }}>
-          {q.askType === 'askZh' ? '請選出對應的中文元素名稱' : '請選出對應的英文元素符號'}
-        </h3>
+        <h3 style={{ fontSize: 18.5, fontWeight: 800, marginBottom: 22 }}>{q.questionTitle}</h3>
 
         {/* 4 Refined Answer Buttons */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           {q.options.map((opt) => {
-            const isCorrect = opt.z === q.target.z;
-            const isChosen = picked === opt.z;
+            const isCorrect = opt.isCorrect;
+            const isChosen = picked === opt.id;
             let bg = 'var(--bg-surface-subtle)';
             let border = 'var(--border-subtle)';
             let textCol = 'var(--text-primary)';
@@ -1312,15 +1416,15 @@ function ElementQuiz() {
             }
             return (
               <button
-                key={opt.z}
+                key={opt.id}
                 onClick={() => handleChoose(opt)}
                 style={{
-                  padding: '16px 18px',
+                  padding: '16px 14px',
                   borderRadius: 14,
                   border: `1.5px solid ${border}`,
                   background: bg,
                   color: textCol,
-                  fontSize: 22,
+                  fontSize: q.categoryColor ? 22 : 18.5,
                   fontWeight: 800,
                   cursor: picked !== null ? 'default' : 'pointer',
                   display: 'flex',
@@ -1330,7 +1434,7 @@ function ElementQuiz() {
                   transition: 'all 0.14s ease',
                 }}
               >
-                <span>{q.askType === 'askZh' ? opt.nameZh : opt.symbol}</span>
+                <span>{opt.isFormula ? <ChemFormula text={opt.label} /> : opt.label}</span>
                 {picked !== null && isCorrect && <CheckCircle2 size={20} color="#16a34a" />}
                 {picked !== null && isChosen && !isCorrect && <XCircle size={20} color="#dc2626" />}
               </button>

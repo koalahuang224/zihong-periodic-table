@@ -8,6 +8,7 @@ export const DEFAULT_CARD_CONFIG = {
   showSymbol: true,
   showMass: false,
   mainContent: 'zh', // 'zh' | 'symbol'
+  tableScale: 92, // % (controls overall periodic table size)
   mainFontScale: 100, // %
   symbolFontScale: 100, // %
   numberFontScale: 100, // %
@@ -25,17 +26,17 @@ const PRESETS = [
   {
     id: 'whiteboard',
     label: '電子白板特大',
-    cfg: { ...DEFAULT_CARD_CONFIG, mainFontScale: 125, symbolFontScale: 125, numberFontScale: 115 },
+    cfg: { ...DEFAULT_CARD_CONFIG, tableScale: 108, mainFontScale: 125, symbolFontScale: 125, numberFontScale: 115 },
   },
   {
-    id: 'minimal',
-    label: '極簡風格',
-    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: false, showSymbol: false, showMass: false, showShells: false, borderRadius: 26, mainFontScale: 120 },
+    id: 'compact',
+    label: '緊湊小盤面',
+    cfg: { ...DEFAULT_CARD_CONFIG, tableScale: 78, mainFontScale: 105, symbolFontScale: 105 },
   },
   {
     id: 'detailed',
     label: '完整資料',
-    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: true, showShells: true, showSymbol: true, showMass: true, borderRadius: 16, mainFontScale: 90, symbolFontScale: 90 },
+    cfg: { ...DEFAULT_CARD_CONFIG, showNumber: true, showShells: true, showSymbol: true, showMass: true, borderRadius: 16, mainFontScale: 88, symbolFontScale: 88 },
   },
 ];
 
@@ -222,11 +223,20 @@ export default function CardCustomizerModal({ config, onApply, onClose }) {
               </div>
             </div>
 
-            {/* Font Size Sliders */}
+            {/* Table & Font Size Sliders */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
-                文字大小調整（適用電子白板／投影機）
+                盤面比例與文字大小調整
               </div>
+              <SliderRow
+                label="整體盤面比例"
+                value={draft.tableScale ?? 92}
+                unit="%"
+                min={60}
+                max={125}
+                step={2}
+                onChange={(v) => update('tableScale', v)}
+              />
               <SliderRow
                 label="主要名稱大小"
                 value={draft.mainFontScale}
